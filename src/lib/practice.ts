@@ -153,6 +153,12 @@ const explain = (e: unknown, fallback: string): string => ({
   not_granted: 'This needs your OK to ask Claude. Try again and allow it.',
   rate_limited: 'You have hit a usage limit. Wait a bit, then try again.',
   unavailable: 'Claude is not available in this window. Open the page on claude.ai while signed in.',
+  // The rest only come from the hosted version.
+  daily_limit: 'You have used all your practice for today. It resets at midnight UTC.',
+  everyone_limit: 'The app has reached its limit for today. It resets at midnight UTC.',
+  not_invited: 'This account is not on the invite list.',
+  signed_out: 'You have been signed out. Reload the page and sign in again.',
+  too_long: 'That is too long to grade. Shorten it, then try again.',
 }[codeOf(e)] ?? fallback);
 
 export async function grade(): Promise<void> {

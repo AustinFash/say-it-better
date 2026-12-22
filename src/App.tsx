@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Customize } from './components/Customize';
 import { Home } from './components/Home';
 import { Library } from './components/Library';
@@ -7,7 +7,8 @@ import { Progress } from './components/Progress';
 import { goHome, open } from './lib/practice';
 import { isLocked, useApp } from './lib/store';
 
-export function App() {
+/** `account` is only there in the hosted version, which has its own sign-in. */
+export function App({ account }: { account?: ReactNode }) {
   const accent = useApp((s) => s.settings.accent);
   const look = useApp((s) => s.settings.look);
   const view = useApp((s) => s.view);
@@ -28,9 +29,9 @@ export function App() {
         <h1><button className="brand" onClick={goHome} disabled={locked}>Say it better</button></h1>
         <span className="soft push" role="status">{saved}</span>
         <button className="quiet" aria-current={view === 'progress' ? 'page' : undefined} onClick={() => open('progress')} disabled={locked}>Progress</button>
-        <button className="quiet" aria-expanded={customizing} aria-controls="customize" onClick={() => setCustomizing(!customizing)}>Customize</button>
+        <button className="quiet" aria-expanded={customizing} aria-controls="customize" onClick={() => setCustomizing(!customizing)}>{account ? 'Settings' : 'Customize'}</button>
       </header>
-      {customizing && <Customize />}
+      {customizing && <Customize>{account}</Customize>}
       {view === 'progress' ? <Progress />
         : view ? <div className="workspace"><Library /><Practice key={view} id={view} /></div>
           : <Home />}

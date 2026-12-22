@@ -192,3 +192,8 @@ summary .grow { flex: 1 1 0; font-weight: 400; }
   header .quiet { padding: 8px 4px; }
   .fold-body { padding-left: 0; }
 }
+
+/* Hosted version */
+.signin { max-width: 640px; margin: auto; padding: clamp(32px, 9vh, 90px) 20px 70px; display: grid; gap: 20px; }
+.signin > h2 { font-size: clamp(28px, 5vw, 42px); }
+.account { flex: 1 1 100%; display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }

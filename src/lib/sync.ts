@@ -16,6 +16,8 @@ let loaded = false;
 let early: Edit[] = [];
 let saving = false;
 let saveAgain = false;
+/** The last save of the settings failed, so this copy is newer than the account's. */
+let unsavedSettings = false;
 
 /** A plain copy with no undefined fields, which the store refuses. */
 const withoutFlag = <T extends { unsaved?: boolean }>(x: T): T => {
@@ -41,8 +43,9 @@ async function saveSettings(): Promise<void> {
       saveAgain = false;
       await db.doc(`${base}/settings`).set(JSON.parse(JSON.stringify(get().settings)));
     } while (saveAgain);
+    unsavedSettings = false;
     status(SAVED);
-  } catch { status(UNREACHABLE); }
+  } catch { unsavedSettings = true; status(UNREACHABLE); }
   saving = false;
 }
 
@@ -164,7 +167,8 @@ export function applySnapshot(snap: Snapshot): void {
     else status(SAVED);
   } else {
     set({ own });
-    if (remote && !saving) set({ settings: readSettings(remote) });
+    if (unsavedSettings) void saveSettings();
+    else if (remote && !saving) set({ settings: readSettings(remote) });
   }
   mirrorLocally();
 }

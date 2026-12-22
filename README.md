@@ -30,13 +30,16 @@ npm run dev
 
 Then open the address it prints with `/?mock` at the end.
 
-The app runs as an artifact on claude.ai, which provides the grading, speech-to-text and saved data. None of those exist on localhost, so `?mock` swaps in pretend ones for development. Without it you can browse and type, but not talk or get graded.
+There are two ways to run it for real: as an artifact on claude.ai, or [hosted on your own accounts](docs/hosting.md).
+
+The first runs as an artifact on claude.ai, which provides the grading, speech-to-text and saved data. None of those exist on localhost, so `?mock` swaps in pretend ones for development. Without it you can browse and type, but not talk or get graded.
 
 | Command | What it does |
 | --- | --- |
 | `npm test` | Runs the unit tests |
 | `npm run typecheck` | Checks types |
-| `npm run build` | Checks types and builds to `dist/` |
+| `npm run build` | Checks types and builds the claude.ai version to `dist/` |
+| `npm run hosted:deploy` | Builds the hosted version and puts it online |
 
 ## Where things are
 
@@ -48,4 +51,7 @@ The app runs as an artifact on claude.ai, which provides the grading, speech-to-
 | `src/lib/progress.ts` | Averages, today's pick and which words come back |
 | `src/lib/sync.ts` | Saving to your account, with a copy in the browser |
 | `src/components/` | The screens |
+| `hosted/` | Sign-in, storage and mic for the hosted version |
+| `worker/` | The hosted backend, which holds the API key |
+| `supabase/schema.sql` | The hosted database, its privacy rules and limits |
 | `src/dev/mockClaude.ts` | The pretend Claude used by `?mock` |

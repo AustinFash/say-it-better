@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { ACCENTS, COACHES, LOOKS } from '../lib/settings';
 import { useApp } from '../lib/store';
 import { changeSettings } from '../lib/sync';
 import type { Accent, Look } from '../lib/types';
 
-export function Customize() {
+export function Customize({ children }: { children?: ReactNode }) {
   const { accent, look, tough } = useApp((s) => s.settings);
   return (
     <section id="customize" className="customize" aria-label="Customize">
@@ -24,6 +25,7 @@ export function Customize() {
           {COACHES.map((name, i) => <option key={name} value={i}>{name}</option>)}
         </select>
       </label>
+      {children}
     </section>
   );
 }
