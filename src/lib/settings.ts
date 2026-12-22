@@ -1,6 +1,6 @@
-import { BASICS } from '../data/challenges';
+import { BASICS, isLevel } from '../data/challenges';
 import { isSub, SUBS, type SubId } from '../data/categories';
-import type { Accent, Feedback, Look, OwnChallenge, Settings, Try, Work } from './types';
+import { type Accent, type Feedback, type FollowUp, type Look, type OwnChallenge, type Patterns, type Round, SCORE_KEYS, type Settings, type Try, type Word, type Work } from './types';
 
 export const ACCENTS: Record<Accent, string> = { blue: 'Blue', cyan: 'Cyan', green: 'Green', orange: 'Orange', pink: 'Pink', mono: 'Plain' };
 export const LOOKS: Record<Look, string> = { dark: 'Dark', light: 'Light', auto: 'Match Claude' };
@@ -25,6 +25,35 @@ const validTime = (n: unknown): n is number => TIMES.some(([v]) => v === n);
 export const subFrom = (x: unknown): SubId | null =>
   isSub(x) ? x : typeof x === 'string' && Object.hasOwn(OLD_TRACKS, x) ? OLD_TRACKS[x].home : null;
 
+const str = (x: unknown): string => (typeof x === 'string' ? x : '');
+const rows = (x: unknown): Loose[] => (Array.isArray(x) ? x.map(obj) : []);
+
+const readBank = (raw: unknown): Word[] => rows(raw).flatMap((w) => (str(w.word) && str(w.meaning) && isSub(w.sub)
+  ? [{ word: str(w.word), meaning: str(w.meaning), say: str(w.say), example: str(w.example), sub: w.sub, at: Number(w.at) || 0, uses: Number(w.uses) || 0 }] : [])).slice(-120);
+
+function readPatterns(raw: unknown): Patterns | null {
+  const items = rows(obj(raw).items).filter((i) => str(i.title)).map((i) => ({ title: str(i.title), detail: str(i.detail), tip: str(i.tip) }));
+  return items.length ? { at: Number(obj(raw).at) || 0, items } : null;
+}
+
+export function readRound(raw: unknown): Round | null {
+  const x = obj(raw);
+  const s = obj(x.scores);
+  if (!isSub(x.sub) || !str(x.challenge) || !SCORE_KEYS.every((k) => Number.isFinite(s[k]))) return null;
+  const f = obj(x.followUp);
+  const round: Round = {
+    challenge: str(x.challenge), sub: x.sub, text: str(x.text), at: Number(x.at) || 0, secs: Number(x.secs) || 0, answer: str(x.answer),
+    scores: Object.fromEntries(SCORE_KEYS.map((k) => [k, Number(s[k])])) as Round['scores'], fix: str(x.fix),
+  };
+  if (isLevel(x.level)) round.level = x.level;
+  if (Number.isFinite(f.score)) round.followUp = { score: Number(f.score), fix: str(f.fix) };
+  if (x.unsaved) round.unsaved = true;
+  return round;
+}
+
+export const readAllRounds = (raw: unknown): Record<string, Round> =>
+  Object.fromEntries(Object.entries(obj(raw)).flatMap(([id, v]) => { const r = readRound(v); return r ? [[id, r]] : []; }));
+
 export function readSettings(raw: unknown): Settings {
   const x = obj(raw);
   const rawTime = obj(x.time);
@@ -45,6 +74,8 @@ export function readSettings(raw: unknown): Settings {
     time,
     stars: strings(x.stars),
     words: strings(x.words).slice(-200),
+    bank: readBank(x.bank),
+    patterns: readPatterns(x.patterns),
   };
 }
 
@@ -53,6 +84,7 @@ export function readOwn(raw: unknown): OwnChallenge | null {
   const sub = subFrom(x.sub ?? x.track);
   if (!sub || typeof x.text !== 'string' || !x.text) return null;
   const own: OwnChallenge = { sub, text: x.text, scene: typeof x.scene === 'string' ? x.scene : '', at: Number(x.at) || 0 };
+  if (isLevel(x.level)) own.level = x.level;
   if (x.unsaved || x.un) own.unsaved = true;
   return own;
 }
@@ -71,7 +103,9 @@ function readWork(raw: unknown): Work {
   const x = obj(raw);
   const tries = (Array.isArray(x.tries) ? x.tries : []).filter((t) => obj(t).fb)
     .map((t): Try => ({ ...(t as Try), id: (t as Try).id ?? newId('t'), fb: (t as Try).fb as Feedback }));
-  return { tries, text: typeof x.text === 'string' ? x.text : '', secs: Number(x.secs) || 0, done: Boolean(x.done) && tries.length > 0 };
+  const work: Work = { tries, text: str(x.text), secs: Number(x.secs) || 0, done: Boolean(x.done) && tries.length > 0 };
+  if (Array.isArray(obj(x.follow).turns)) work.follow = x.follow as FollowUp;
+  return work;
 }
 
 /** Practice in progress, carried across a reload to a new version. Reads version 1's shape too. */

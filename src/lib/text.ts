@@ -7,6 +7,12 @@ export const includesWords = (text: string, quote: unknown): boolean => {
   return q !== '' && ` ${normalize(text)} `.includes(` ${q} `);
 };
 
+/** Like includesWords, but "idempotently" also counts as using "idempotent". */
+export const usesWord = (text: string, word: string): boolean => {
+  const w = normalize(word);
+  return includesWords(text, word) || (w.length >= 5 && !w.includes(' ') && normalize(text).split(' ').some((x) => x.startsWith(w)));
+};
+
 const FILLER = /\b(um+|uh+|basically|literally|you know|i mean|kind of|sort of|kinda|sorta)\b|,\s*like\s*,|\b(?:was|is|just|and|so) like\b/gi;
 export const countFillers = (text: string): number => (text.match(FILLER) ?? []).length;
 

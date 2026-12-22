@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BASICS } from './data/challenges';
 import { CATEGORIES, SUBS } from './data/categories';
-import { parseFeedback, parseLanguage } from './lib/parse';
-import { readAllOwn, readSession, readSettings } from './lib/settings';
-import { clock, countFillers, includesWords, wordsPerMinute } from './lib/text';
+import { parseFeedback, parseLanguage, parseReview } from './lib/parse';
+import { pickToday, weakest, wordToBringBack } from './lib/progress';
+import { readAllOwn, readRound, readSession, readSettings } from './lib/settings';
+import { clock, countFillers, includesWords, usesWord, wordsPerMinute } from './lib/text';
+import type { Round, Word } from './lib/types';
 
 const scores = (n: unknown) => Object.fromEntries(['clarity', 'structure', 'specificity', 'concision'].map((k) => [k, { score: n }]));
 
@@ -66,5 +68,55 @@ describe('text', () => {
     expect(includesWords('The cat sat', 'at')).toBe(false);
     expect(wordsPerMinute('one two three', 5)).toBe(0);
     expect(clock(125)).toBe('2:05');
+  });
+});
+
+const round = (over: Partial<Round> = {}): Round => ({
+  challenge: 'talk-0', sub: 'people', text: 'x', at: 1, secs: 30, answer: 'a', fix: 'f',
+  scores: { clarity: 5, structure: 5, specificity: 5, concision: 5 }, ...over,
+});
+
+describe('progress', () => {
+  it('rates every challenge, with all three levels in every category', () => {
+    for (const cat of CATEGORIES) {
+      const levels = Object.values(BASICS).filter((c) => SUBS[c.sub].category === cat).map((c) => c.level);
+      expect(new Set(levels)).toEqual(new Set([1, 2, 3]));
+    }
+  });
+  it('starts easy, then turns to what has not been practiced', () => {
+    const first = pickToday([], '2026-1-1');
+    expect(first.challenge.level).toBe(1);
+    expect(pickToday([], '2026-1-1')).toEqual(first);
+    const next = pickToday([round()], '2026-1-1');
+    expect(SUBS[next.challenge.sub].category.id).not.toBe('conversation');
+    expect(next.reason).toContain('not practiced');
+  });
+  it('gets harder as scores rise, and never repeats while there is something new', () => {
+    const strong = round({ scores: { clarity: 9, structure: 9, specificity: 9, concision: 9 } });
+    expect(pickToday([strong], '2026-1-1').challenge.level).toBe(3);
+    const tried = Object.values(BASICS).slice(0, 80).map((c) => round({ challenge: c.id, sub: c.sub }));
+    for (let skip = 0; skip < 4; skip++) expect(pickToday(tried, 'd', skip).challenge).toBeDefined();
+  });
+  it('names a weakest score only when there is one', () => {
+    expect(weakest([round(), round(), round()])).toBeNull();
+    const low = round({ scores: { clarity: 6, structure: 6, specificity: 3, concision: 6 } });
+    expect(weakest([low, low])).toBeNull();
+    expect(weakest([low, low, low])).toEqual({ key: 'specificity', score: 3 });
+  });
+  it('brings back unlearned words from the same category only', () => {
+    const w = (word: string, sub: Word['sub'], uses: number, at: number): Word => ({ word, sub, uses, at, meaning: 'm', say: '', example: '' });
+    const bank = [w('learned', 'explain', 3, 1), w('other', 'work', 0, 1), w('newer', 'nontech', 0, 5), w('older', 'explain', 0, 2)];
+    expect(wordToBringBack(bank, 'incidents')?.word).toBe('older');
+    expect(wordToBringBack(bank, 'agents')).toBeNull();
+    expect(usesWord('It retries idempotently', 'idempotent')).toBe(true);
+    expect(usesWord('a cattle farm', 'cat')).toBe(false);
+  });
+  it('reads history back and refuses broken rows', () => {
+    const r = round({ level: 2, followUp: { score: 6, fix: 'x' } });
+    expect(readRound(JSON.parse(JSON.stringify(r)))).toEqual(r);
+    expect(readRound({ ...r, scores: { clarity: 1 } })).toBeNull();
+  });
+  it('quotes a reply only if it was said', () => {
+    expect(parseReview({ score: 12, fix: 'f', said: 'not mine', better: 'b' }, 'my words')).toMatchObject({ score: 10, said: '', better: '' });
   });
 });

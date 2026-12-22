@@ -3,9 +3,9 @@ import { Customize } from './components/Customize';
 import { Home } from './components/Home';
 import { Library } from './components/Library';
 import { Practice } from './components/Practice';
-import { goHome } from './lib/practice';
+import { Progress } from './components/Progress';
+import { goHome, open } from './lib/practice';
 import { isLocked, useApp } from './lib/store';
-import { undoRemove } from './lib/sync';
 
 export function App() {
   const accent = useApp((s) => s.settings.accent);
@@ -14,6 +14,7 @@ export function App() {
   const saved = useApp((s) => s.saved);
   const removed = useApp((s) => s.removed);
   const locked = useApp((s) => isLocked(s.phase));
+  const live = useApp((s) => s.phase === 'starting' || s.phase === 'recording');
   const [customizing, setCustomizing] = useState(false);
 
   useEffect(() => {
@@ -22,22 +23,24 @@ export function App() {
   }, [accent, look]);
 
   return (
-    <>
-      <header>
+    <div className={live ? 'live' : undefined}>
+      <header className="dims">
         <h1><button className="brand" onClick={goHome} disabled={locked}>Say it better</button></h1>
-        {view && <button className="quiet" onClick={goHome} disabled={locked}>All challenges</button>}
         <span className="soft push" role="status">{saved}</span>
-        <button aria-expanded={customizing} aria-controls="customize" onClick={() => setCustomizing(!customizing)}>Customize</button>
+        <button className="quiet" aria-current={view === 'progress' ? 'page' : undefined} onClick={() => open('progress')} disabled={locked}>Progress</button>
+        <button className="quiet" aria-expanded={customizing} aria-controls="customize" onClick={() => setCustomizing(!customizing)}>Customize</button>
       </header>
       {customizing && <Customize />}
-      {view ? <div className="workspace"><Library /><Practice key={view} id={view} /></div> : <Home />}
+      {view === 'progress' ? <Progress />
+        : view ? <div className="workspace"><Library /><Practice key={view} id={view} /></div>
+          : <Home />}
       {removed && (
         <div className="toast" role="status">
-          <span>Challenge removed.</span>
-          <button onClick={undoRemove}>Undo</button>
+          <span>{removed.what}</span>
+          <button onClick={() => { removed.undo(); useApp.setState({ removed: null }); }}>Undo</button>
           <button className="quiet" onClick={() => useApp.setState({ removed: null })}>Dismiss</button>
         </div>
       )}
-    </>
+    </div>
   );
 }
