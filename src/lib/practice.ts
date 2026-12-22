@@ -15,6 +15,9 @@ const NO_MIC = 'The mic is not available in this window. Open the page in Chrome
 
 /* Opening. The address bar's #name is the open challenge, so Back and bookmarks work. */
 
+/** Pages that are not a challenge. claude.ai keeps #settings for itself, so ours is #preferences. */
+const isPage = (name: string): boolean => name === 'progress' || name === 'preferences';
+
 export function open(id: string): void {
   if (isLocked(get().phase)) return;
   if (location.hash.slice(1) === id) followHash();
@@ -28,7 +31,7 @@ export function followHash(): void {
   else if (isLocked(phase)) { history.replaceState(null, '', `#${view || 'home'}`); return; }
   const name = location.hash.slice(1);
   const c = find(name);
-  const id = c || name === 'progress' ? name : '';
+  const id = c || isPage(name) ? name : '';
   if (id === view) return;
   set({ view: id, partial: '', note: '', noteIsError: false });
   if (c) {
@@ -331,7 +334,7 @@ export function start(): void {
     const s = readSession(data);
     if (!s) return;
     set((now) => ({ work: { ...s.work, ...now.work }, topic: now.topic || s.topic }));
-    if (!get().view && s.view && (find(s.view) || s.view === 'progress')) open(s.view);
+    if (!get().view && s.view && (find(s.view) || isPage(s.view))) open(s.view);
   };
   if (hot?.ready) hot.ready(restore); else restore(hot?.data);
   hot?.snapshot?.(() => ({ work: get().work, topic: get().topic, view: get().view }));

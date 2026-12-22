@@ -6,7 +6,7 @@ import type { OwnChallenge, Round, Settings } from './types';
 
 type Edit = (s: Settings) => Settings;
 
-const SAVED = 'Saved to your account.';
+export const SAVED = 'Saved to your account.';
 const UNREACHABLE = 'Could not reach your account. Saved in this browser for now.';
 
 let db: Db | null = null;

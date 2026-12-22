@@ -13,7 +13,7 @@ export interface AppState {
   /** Graded answers by id. */
   rounds: Record<string, Round>;
   work: Record<string, Work>;
-  /** Id of the open challenge, 'progress', or '' for the home page. */
+  /** Id of the open challenge, 'progress', 'preferences', or '' for the home page. */
   view: string;
   topic: string;
   target: SubId;
