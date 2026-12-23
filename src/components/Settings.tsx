@@ -35,11 +35,13 @@ export function Settings({ account }: { account?: ReactNode }) {
           </select>
         </label>
       </section>
-      <section>
-        <h3>{account ? 'Account' : 'Your data'}</h3>
-        {saved && <p className="soft">{saved}</p>}
-        {account}
-      </section>
+      {(account || saved) && (
+        <section>
+          <h3>{account ? 'Account' : 'Your data'}</h3>
+          {saved && <p className="soft">{saved}</p>}
+          {account}
+        </section>
+      )}
     </main>
   );
 }

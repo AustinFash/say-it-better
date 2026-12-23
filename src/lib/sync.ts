@@ -177,7 +177,7 @@ export async function connectAccount(onFirstLoad: () => void): Promise<void> {
   const slow = setTimeout(() => { if (!loaded) status('Saved in this browser. Your account has not answered yet.'); }, 10_000);
   const [store, user] = await Promise.all([use('db'), use('user')]);
   const id = await user?.id().catch(() => null);
-  if (!store || !id) { clearTimeout(slow); status('Saved in this browser only.'); return; }
+  if (!store || !id) { clearTimeout(slow); return; }
   db = store;
   base = `data/users/${id}`;
   db.collection(base).onSnapshot((snap) => {
