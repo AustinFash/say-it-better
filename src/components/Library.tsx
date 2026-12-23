@@ -15,12 +15,13 @@ export function Library() {
   const all = allChallenges(own);
 
   return (
-    <aside inert={locked} className={browsing ? 'browsing' : ''}>
+    <aside inert={locked} className={browsing ? 'dims browsing' : 'dims'}>
       <button className="browse" aria-expanded={browsing} onClick={() => setBrowsing(!browsing)}>
         {browsing ? 'Hide challenges' : `Browse challenges${currentSub ? `: ${SUBS[currentSub].name}` : ''}`}
       </button>
       <nav aria-label="Challenges">
-        <button className="new" onClick={() => { goHome(); setTimeout(() => document.getElementById('topic')?.focus(), 50); }}>New challenge</button>
+        <button onClick={goHome}>Home</button>
+        <button onClick={() => { useApp.setState({ composing: true }); goHome(); }}>New challenge</button>
         {CATEGORIES.map((cat) => (
           <section key={cat.id}>
             <h2>{cat.name}</h2>

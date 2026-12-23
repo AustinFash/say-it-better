@@ -17,7 +17,12 @@ export interface Snapshot {
 }
 export interface Db {
   doc(path: string): { set(value: unknown): Promise<unknown>; delete(): Promise<unknown> };
-  collection(path: string): { onSnapshot(next: (s: Snapshot) => void, error?: (e: unknown) => void): unknown };
+  collection(path: string): Query;
+}
+export interface Query {
+  orderBy(field: string, dir?: 'asc' | 'desc'): Query;
+  limit(n: number): Query;
+  onSnapshot(next: (s: Snapshot) => void, error?: (e: unknown) => void): unknown;
 }
 export interface User { id(): Promise<string | null> }
 

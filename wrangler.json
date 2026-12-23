@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "say-it-better",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "assets": { "directory": "dist-hosted", "run_worker_first": ["/api/*"] },
+  "vars": {
+    "SUPABASE_URL": "",
+    "SUPABASE_KEY": "",
+    "CLAUDE_MODEL": "claude-sonnet-5-6"
+  }
+}

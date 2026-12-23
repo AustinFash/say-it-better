@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react';
-import { Customize } from './components/Customize';
+import { type ReactNode, useEffect } from 'react';
 import { Home } from './components/Home';
+import { ProgressIcon, SettingsIcon } from './components/Icons';
 import { Library } from './components/Library';
 import { Practice } from './components/Practice';
-import { goHome } from './lib/practice';
+import { Progress } from './components/Progress';
+import { Settings } from './components/Settings';
+import { goHome, open } from './lib/practice';
 import { isLocked, useApp } from './lib/store';
-import { undoRemove } from './lib/sync';
+import { SAVED } from './lib/sync';
 
-export function App() {
+/** `account` is only there in the hosted version, which has its own sign-in. */
+export function App({ account }: { account?: ReactNode }) {
   const accent = useApp((s) => s.settings.accent);
   const look = useApp((s) => s.settings.look);
   const view = useApp((s) => s.view);
   const saved = useApp((s) => s.saved);
   const removed = useApp((s) => s.removed);
   const locked = useApp((s) => isLocked(s.phase));
-  const [customizing, setCustomizing] = useState(false);
+  const live = useApp((s) => s.phase === 'starting' || s.phase === 'recording');
 
   useEffect(() => {
     document.documentElement.dataset.accent = accent;
@@ -22,22 +25,25 @@ export function App() {
   }, [accent, look]);
 
   return (
-    <>
-      <header>
+    <div className={live ? 'live' : undefined}>
+      <header className="dims">
         <h1><button className="brand" onClick={goHome} disabled={locked}>Say it better</button></h1>
-        {view && <button className="quiet" onClick={goHome} disabled={locked}>All challenges</button>}
-        <span className="soft push" role="status">{saved}</span>
-        <button aria-expanded={customizing} aria-controls="customize" onClick={() => setCustomizing(!customizing)}>Customize</button>
+        <span className="soft push" role="status">{saved === SAVED ? '' : saved}</span>
+        <nav aria-label="Pages">
+          <button className="icon" aria-label="Progress" title="Progress" aria-current={view === 'progress' ? 'page' : undefined} onClick={() => open('progress')} disabled={locked}><ProgressIcon /></button>
+          <button className="icon" aria-label="Settings" title="Settings" aria-current={view === 'preferences' ? 'page' : undefined} onClick={() => open('preferences')} disabled={locked}><SettingsIcon /></button>
+        </nav>
       </header>
-      {customizing && <Customize />}
-      {view ? <div className="workspace"><Library /><Practice key={view} id={view} /></div> : <Home />}
+      {view === 'progress' ? <Progress /> : view === 'preferences' ? <Settings account={account} />
+        : view ? <div className="workspace"><Library /><Practice key={view} id={view} /></div>
+          : <Home />}
       {removed && (
         <div className="toast" role="status">
-          <span>Challenge removed.</span>
-          <button onClick={undoRemove}>Undo</button>
+          <span>{removed.what}</span>
+          <button onClick={() => { removed.undo(); useApp.setState({ removed: null }); }}>Undo</button>
           <button className="quiet" onClick={() => useApp.setState({ removed: null })}>Dismiss</button>
         </div>
       )}
-    </>
+    </div>
   );
 }

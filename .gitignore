@@ -3,3 +3,7 @@ dist
 .DS_Store
 .claude
 *.local
+dist-hosted
+.wrangler
+.dev.vars*
+.env*

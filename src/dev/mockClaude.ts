@@ -1,24 +1,29 @@
 /** A pretend Claude, mic and account for local development. Never part of the build. */
-import type { Db, Dictation, Sample, Snapshot } from '../lib/claude';
+import type { Db, Dictation, Query, Sample, Snapshot } from '../lib/claude';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function install(): void {
   const docs: Record<string, unknown> = JSON.parse(sessionStorage.getItem('mock-docs') ?? '{}');
-  let listener: ((s: Snapshot) => void) | undefined;
+  const listeners: [string, (s: Snapshot) => void][] = [];
   const emit = () => {
     sessionStorage.setItem('mock-docs', JSON.stringify(docs));
-    listener?.({ metadata: { fromCache: false }, docs: Object.entries(docs).map(([id, v]) => ({ id, data: () => v })) });
+    for (const [path, next] of listeners) {
+      const inside = Object.entries(docs).filter(([p]) => p.slice(0, p.lastIndexOf('/')) === path);
+      next({ metadata: { fromCache: false }, docs: inside.map(([p, v]) => ({ id: p.slice(p.lastIndexOf('/') + 1), data: () => v })) });
+    }
   };
+  const query = (path: string): Query => ({
+    orderBy: () => query(path),
+    limit: () => query(path),
+    onSnapshot: (next) => { listeners.push([path, next]); setTimeout(emit, 150); },
+  });
   const db: Db = {
-    doc: (path) => {
-      const id = path.split('/').pop()!;
-      return {
-        set: async (v) => { docs[id] = v; setTimeout(emit, 5); },
-        delete: async () => { delete docs[id]; setTimeout(emit, 5); },
-      };
-    },
-    collection: () => ({ onSnapshot: (next) => { listener = next; setTimeout(emit, 150); } }),
+    doc: (path) => ({
+      set: async (v) => { docs[path] = v; setTimeout(emit, 5); },
+      delete: async () => { delete docs[path]; setTimeout(emit, 5); },
+    }),
+    collection: query,
   };
 
   let onPartial = (_: { text: string }) => {};
@@ -35,7 +40,10 @@ export function install(): void {
   const sample = (async () => { await wait(80); return { text: 'What I would do\nLook at how orders are saved.' }; }) as unknown as Sample;
   sample.json = async (prompt) => {
     await wait(80);
-    if (prompt.startsWith('Write one speaking')) return { challenge: 'Explain retries to a designer.', scene: 'They keep seeing spinners.' };
+    if (prompt.startsWith('Write one speaking')) return { challenge: 'Explain retries to a designer.', scene: 'They keep seeing spinners.', level: 2 };
+    if (prompt.startsWith('You are helping someone practice')) return { reply: 'And what happens if the save fails halfway?' };
+    if (prompt.includes('Review only their follow-up')) return { score: 6, strength: 'You answered the question first.', fix: 'Name the failure before the fix.', said: 'a bunch of stuff', better: 'three checks' };
+    if (prompt.includes('looking across')) return { patterns: [{ title: 'You open with “so basically”', detail: 'It starts most of your answers.', tip: 'Start with the noun.' }] };
     if (prompt.startsWith('You are a language coach')) {
       return {
         swaps: [{ from: 'a bunch of stuff', to: 'three checks', why: 'A number is clearer.' }],
